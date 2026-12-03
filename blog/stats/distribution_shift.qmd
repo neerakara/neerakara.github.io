@@ -1,0 +1,51 @@
+---
+title: "What makes an image out of distribution?"
+description: "Why a change across many images, an unusual image, and an unusual patch call for different kinds of evidence."
+categories: [Statistics]
+---
+
+Suppose we collect prostate T2-weighted MRI scans from a hospital. One day's batch is slightly noisier than usual. Another scan has a small lesion. A third shows a brain.
+
+We might call all three *out of distribution* (OOD). But what would a detector have to notice in each case? The extra noise is weak and spread across the scan. The lesion is localized, and whether it looks unusual may depend on the surrounding anatomy. The brain scan is unusual at the level of the whole image. Before asking how far OOD any of these examples is, we need to say what we are comparing and what kind of difference we care about.
+
+## 1. A shifted population can produce ordinary-looking samples
+
+The phrase *the distribution of prostate T2-weighted scans* leaves out the sampling process. Which hospitals, which protocols, which patients? Let $P$ be the reference distribution defined by a particular sampling process. Let $Q$ be the distribution after a protocol change. These are distributions over images, even if the only difference we investigate is a scalar noise statistic extracted from each image.
+
+For a toy example, suppose this statistic is standardized so it follows $\mathcal N(0,1)$ under $P$ and $\mathcal N(0.3,1)$ under $Q$. The two curves overlap heavily. If a scan has a score of $0.2$, its value tells us very little about which protocol produced it. With equal prior odds, the probability it came from $Q$ is about 50.4%.
+
+Now take 100 independent scans from the same unknown protocol. Their mean has standard deviation $1/\sqrt{100}=0.1$ under either distribution. A batch mean of $0.3$ lies three standard deviations above the reference mean. The signal is the same small increase in the statistic, repeated across many scans.
+
+This is the distinction I find easy to lose when we say *OOD*. A batch test can tell us that the process producing the scans appears to have changed. The individual values can still be plausible under either process. Conversely, an unusually noisy scan can be worth reviewing even if it came from the usual protocol.
+
+## 2. A single image contains evidence at several scales
+
+One scan is one draw from $P$, but it contains many spatially related observations. If extra noise affects a large part of the scan, we can pool evidence across voxels. The gain depends on how much independent information those voxels carry. If a change is confined to a small region, a whole-image average may dilute it. A local score can retain the signal, though scanning thousands of locations also gives us many opportunities to see an ordinary patch that looks unusual by chance.
+
+There is a third possibility. Imagine swapping two equally sized, non-overlapping tiles from different anatomical regions. A detector that sees only the unordered collection of those tiles receives exactly the same input before and after the swap. A detector that sees their positions or neighboring tiles can pick up the mismatch. A patch can look ordinary on its own and unusual *there*.
+
+There is a parallel in image registration. Regional mutual information compares paired neighborhoods under a proposed alignment. A neighborhood carries information about its internal structure, and the pairing carries information about where that structure occurs in the two images. For anomaly detection, the analogous question is whether a neighborhood looks plausible **given its location or surroundings**. [Russakoff et al., *Image Similarity Using Mutual Information of Regions*](https://ai.stanford.edu/~russakof/papers/2004/Russakoff_ECCV_2004.pdf)
+
+## 3. A detector has to care about something
+
+Suppose we set a threshold that flags 1% of reference scans. This tells us how often the detector flags a draw from $P$. To say how good it is at finding a shift, we also need to ask how often it flags a draw from a particular alternative $Q$:
+
+$$
+P[s(X)>t] = 0.01, \qquad Q[s(X)>t] = \text{detection power against } Q.
+$$
+
+Here $s(X)$ is the score and $t$ is the threshold, assuming a score distribution for which we can achieve that false-alarm rate. The same threshold can give high power for brain scans and low power for a small increase in noise. Even with a perfect model of $P$, we would still have to decide which alternatives we want power against.
+
+Supervised training makes that choice explicit. We can show a model clean and noisy scans, then train it to flag noise. We can also test what it does on a kind of shift it never saw. An unsupervised score makes choices too. A semantic embedding may preserve organ identity while discarding noise. A patch descriptor might preserve texture while discarding location. In each case, a change can be large along one axis and small along another.
+
+Recent benchmarks make some of these choices visible. [*Rethinking the Evaluation of Out-of-Distribution Detection*](https://arxiv.org/abs/2406.09867) varies the degree of semantic and appearance shift. [*Expecting the Unexpected*](https://arxiv.org/abs/2308.11480) tests detectors across several families of changes. The question I want to carry over to images is how much evidence each detector needs, and where that evidence lives. A noise monitor, a lesion detector, and a check for the wrong anatomy can reasonably disagree about which scan is most unusual.
+
+::: {.callout-note collapse="true" icon="false"}
+## Possible experiments and figures
+
+**One scan versus a batch.** Simulate the overlapping Gaussian distributions above. Vary the shift in the mean and the batch size, and compare power at a fixed false-alarm rate for each batch size. A two-panel schematic could show the overlapping distributions for single scans beside the narrower distributions of the batch mean. Mark the same observed shift on both.
+
+**Where the change happens.** Start with synthetic images with a consistent layout. Add diffuse noise, add a localized signal of varying size and contrast, or swap two intact tiles. Compare a global statistic, a score pooled over local patches, and a score that uses spatial context. Calibrate each detector on held-out reference images at the same image-level false-alarm rate. The tiles in the swap should be exactly the same tiles used by the location-blind comparator. A schematic could show the clean image and its three variants above the locations or statistics that each detector sees.
+
+**What transfers after supervision.** Train a detector on some of the interventions and hold out an entire kind of change. Plot detection power as the intervention gets stronger, using a meaningful scale for each family, such as added noise variance or the area affected by a local edit. Separate curves by shift family so a shared severity number does not imply that the underlying changes are equivalent. An MRI extension could use the same design, with synthetic edits treated as controlled changes to the image rather than as examples of real lesions.
+:::
