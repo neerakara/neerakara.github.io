@@ -6,9 +6,9 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="description" content="Why a change across many images, an unusual image, and an unusual patch call for different kinds of evidence.">
+<meta name="description" content="What can we tell about a distribution from one image, a batch of images, or a patch?">
 
-<title>What makes an image out of distribution? – Neerav Karani</title>
+<title>Distribution Shift in Images – Neerav Karani</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -149,23 +149,15 @@ window.Quarto = {
 <div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
 <!-- sidebar -->
 <!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
-    <h2 id="toc-title">On this page</h2>
-   
-  <ul>
-  <li><a href="#a-shifted-population-can-produce-ordinary-looking-samples" id="toc-a-shifted-population-can-produce-ordinary-looking-samples" class="nav-link active" data-scroll-target="#a-shifted-population-can-produce-ordinary-looking-samples">1. A shifted population can produce ordinary-looking samples</a></li>
-  <li><a href="#a-single-image-contains-evidence-at-several-scales" id="toc-a-single-image-contains-evidence-at-several-scales" class="nav-link" data-scroll-target="#a-single-image-contains-evidence-at-several-scales">2. A single image contains evidence at several scales</a></li>
-  <li><a href="#a-detector-has-to-care-about-something" id="toc-a-detector-has-to-care-about-something" class="nav-link" data-scroll-target="#a-detector-has-to-care-about-something">3. A detector has to care about something</a></li>
-  </ul>
-</nav>
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
+
     </div>
 <!-- main -->
 <main class="content" id="quarto-document-content" tabindex="-1">
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">What makes an image out of distribution?</h1>
+<h1 class="title">Distribution Shift in Images</h1>
   <div class="quarto-categories">
     <div class="quarto-category">Statistics</div>
   </div>
@@ -173,7 +165,7 @@ window.Quarto = {
 
 <div>
   <div class="description">
-    Why a change across many images, an unusual image, and an unusual patch call for different kinds of evidence.
+    What can we tell about a distribution from one image, a batch of images, or a patch?
   </div>
 </div>
 
@@ -190,32 +182,74 @@ window.Quarto = {
 </header>
 
 
-<p>Suppose we collect prostate T2-weighted MRI scans from a hospital. One day’s batch is slightly noisier than usual. Another scan has a small lesion. A third shows a brain.</p>
-<p>We might call all three <em>out of distribution</em> (OOD). But what would a detector have to notice in each case? The extra noise is weak and spread across the scan. The lesion is localized, and whether it looks unusual may depend on the surrounding anatomy. The brain scan is unusual at the level of the whole image. Before asking how far OOD any of these examples is, we need to say what we are comparing and what kind of difference we care about.</p>
-<section id="a-shifted-population-can-produce-ordinary-looking-samples" class="level2">
-<h2 class="anchored" data-anchor-id="a-shifted-population-can-produce-ordinary-looking-samples">1. A shifted population can produce ordinary-looking samples</h2>
-<p>The phrase <em>the distribution of prostate T2-weighted scans</em> leaves out the sampling process. Which hospitals, which protocols, which patients? Let <span class="math inline">\(P\)</span> be the reference distribution defined by a particular sampling process. Let <span class="math inline">\(Q\)</span> be the distribution after a protocol change. These are distributions over images, even if the only difference we investigate is a scalar noise statistic extracted from each image.</p>
-<p>For a toy example, suppose this statistic is standardized so it follows <span class="math inline">\(\mathcal N(0,1)\)</span> under <span class="math inline">\(P\)</span> and <span class="math inline">\(\mathcal N(0.3,1)\)</span> under <span class="math inline">\(Q\)</span>. The two curves overlap heavily. If a scan has a score of <span class="math inline">\(0.2\)</span>, its value tells us very little about which protocol produced it. With equal prior odds, the probability it came from <span class="math inline">\(Q\)</span> is about 50.4%.</p>
-<p>Now take 100 independent scans from the same unknown protocol. Their mean has standard deviation <span class="math inline">\(1/\sqrt{100}=0.1\)</span> under either distribution. A batch mean of <span class="math inline">\(0.3\)</span> lies three standard deviations above the reference mean. The signal is the same small increase in the statistic, repeated across many scans.</p>
-<p>This is the distinction I find easy to lose when we say <em>OOD</em>. A batch test can tell us that the process producing the scans appears to have changed. The individual values can still be plausible under either process. Conversely, an unusually noisy scan can be worth reviewing even if it came from the usual protocol.</p>
-</section>
-<section id="a-single-image-contains-evidence-at-several-scales" class="level2">
-<h2 class="anchored" data-anchor-id="a-single-image-contains-evidence-at-several-scales">2. A single image contains evidence at several scales</h2>
-<p>One scan is one draw from <span class="math inline">\(P\)</span>, but it contains many spatially related observations. If extra noise affects a large part of the scan, we can pool evidence across voxels. The gain depends on how much independent information those voxels carry. If a change is confined to a small region, a whole-image average may dilute it. A local score can retain the signal, though scanning thousands of locations also gives us many opportunities to see an ordinary patch that looks unusual by chance.</p>
-<p>There is a third possibility. Imagine swapping two equally sized, non-overlapping tiles from different anatomical regions. A detector that sees only the unordered collection of those tiles receives exactly the same input before and after the swap. A detector that sees their positions or neighboring tiles can pick up the mismatch. A patch can look ordinary on its own and unusual <em>there</em>.</p>
-<p>There is a parallel in image registration. Regional mutual information compares paired neighborhoods under a proposed alignment. A neighborhood carries information about its internal structure, and the pairing carries information about where that structure occurs in the two images. For anomaly detection, the analogous question is whether a neighborhood looks plausible <strong>given its location or surroundings</strong>. <a href="https://ai.stanford.edu/~russakof/papers/2004/Russakoff_ECCV_2004.pdf">Russakoff et al., <em>Image Similarity Using Mutual Information of Regions</em></a></p>
-</section>
-<section id="a-detector-has-to-care-about-something" class="level2">
-<h2 class="anchored" data-anchor-id="a-detector-has-to-care-about-something">3. A detector has to care about something</h2>
-<p>Suppose we set a threshold that flags 1% of reference scans. This tells us how often the detector flags a draw from <span class="math inline">\(P\)</span>. To say how good it is at finding a shift, we also need to ask how often it flags a draw from a particular alternative <span class="math inline">\(Q\)</span>:</p>
-<p><span class="math display">\[
-P[s(X)&gt;t] = 0.01, \qquad Q[s(X)&gt;t] = \text{detection power against } Q.
-\]</span></p>
-<p>Here <span class="math inline">\(s(X)\)</span> is the score and <span class="math inline">\(t\)</span> is the threshold, assuming a score distribution for which we can achieve that false-alarm rate. The same threshold can give high power for brain scans and low power for a small increase in noise. Even with a perfect model of <span class="math inline">\(P\)</span>, we would still have to decide which alternatives we want power against.</p>
-<p>Supervised training makes that choice explicit. We can show a model clean and noisy scans, then train it to flag noise. We can also test what it does on a kind of shift it never saw. An unsupervised score makes choices too. A semantic embedding may preserve organ identity while discarding noise. A patch descriptor might preserve texture while discarding location. In each case, a change can be large along one axis and small along another.</p>
-<p>Recent benchmarks make some of these choices visible. <a href="https://arxiv.org/abs/2406.09867"><em>Rethinking the Evaluation of Out-of-Distribution Detection</em></a> varies the degree of semantic and appearance shift. <a href="https://arxiv.org/abs/2308.11480"><em>Expecting the Unexpected</em></a> tests detectors across several families of changes. The question I want to carry over to images is how much evidence each detector needs, and where that evidence lives. A noise monitor, a lesion detector, and a check for the wrong anatomy can reasonably disagree about which scan is most unusual.</p>
+<p>Suppose we have a collection of prostate T2-weighted MR images. We acquire another batch with a slightly different protocol and notice that the images are noisier. We might say that the image distribution has shifted. But if we took just one scan from the new batch, could we tell?</p>
 <div class="callout callout-style-default callout-note no-icon callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>One sample vs.&nbsp;a batch
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Consider a scalar noise measurement <span class="math inline">\(x\)</span> extracted from each scan. Suppose that, after standardization, its distribution under the old protocol is <span class="math inline">\(P = \mathcal{N}(0,1)\)</span>, and under the new protocol is <span class="math inline">\(Q = \mathcal{N}(0.3,1)\)</span>.</p>
+<p><strong>One scan.</strong> We observe <span class="math inline">\(x = 0.2\)</span>. This value is quite ordinary under both <span class="math inline">\(P\)</span> and <span class="math inline">\(Q\)</span>. In fact, if the two protocols were equally likely before seeing the scan, the probability that it came from <span class="math inline">\(Q\)</span> is about <span class="math inline">\(50.4\%\)</span>.</p>
+<p><strong>A batch of scans.</strong> Now suppose we have <span class="math inline">\(n\)</span> independent scans acquired with the same unknown protocol. The sample mean <span class="math inline">\(\bar{x}\)</span> has standard deviation <span class="math inline">\(1/\sqrt{n}\)</span> under either protocol. For <span class="math inline">\(n = 100\)</span>, a mean of <span class="math inline">\(0.3\)</span> is three standard deviations above the mean under <span class="math inline">\(P\)</span>.</p>
+<p>So we can have good evidence of a shift in the batch while having very little evidence about the source of any one scan. The reverse situation is also possible. A single noisy scan can be unusual under the old protocol even if the rest of the batch looks ordinary.</p>
+</div>
+</div>
+</div>
+<hr>
+<div class="callout callout-style-default callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>What changes within an image?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>The noise measurement above hides a step. We had to decide what to measure from the image in the first place.</p>
+<p>Consider two modifications to a prostate scan. First, add a small amount of noise across the entire image. Second, change the intensities within a small region, keeping the rest of the image fixed. In the first case, a statistic computed over many voxels can accumulate evidence for the change. In the second, the same pooling operation can dilute the signal. We could look at patches individually, but then the threshold has to account for the fact that even a normal scan may have <em>some</em> unusual-looking patches.</p>
+<p>Now divide the image into non-overlapping tiles and swap two of them. The distribution obtained by sampling a tile uniformly is identical before and after the swap. This holds even if we represent each tile by all of its pixel values. The difference is in the relation between the tile and its position or neighbors.</p>
+<p><strong>Connection to image registration.</strong> An example of using this information is <a href="https://ai.stanford.edu/~russakof/papers/2004/Russakoff_ECCV_2004.pdf">regional mutual information</a>. Under a proposed alignment, we look at pairs of neighborhoods from corresponding locations in the two images. Changing the alignment changes the pairing, which changes the measured dependence. For OOD detection we could ask a related question. Is a patch unusual among patches from the <em>same anatomical region</em>?</p>
+</div>
+</div>
+</div>
+<hr>
+<div class="callout callout-style-default callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Which changes should we detect?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-3" class="callout-3-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Let <span class="math inline">\(P_X\)</span> now denote the distribution over entire reference images, and <span class="math inline">\(s(x)\)</span> an OOD score. We can set a threshold <span class="math inline">\(t\)</span> so that we flag about <span class="math inline">\(1\%\)</span> of reference images. For a particular shifted distribution <span class="math inline">\(Q_X\)</span>, we can then measure how often we flag its samples:</p>
+<p><span class="math display">\[
+\underbrace{P_X(s(X)&gt;t)}_{\text{false-alarm rate}}
+\qquad\qquad
+\underbrace{Q_X(s(X)&gt;t)}_{\text{power against }Q_X}.
+\]</span></p>
+<p>The first quantity can be estimated with reference scans. For the second, we have to specify what changed. A score can detect scans of a different organ reliably and still have low power against a change in noise.</p>
+<p>We could train a classifier with examples of scans acquired under both protocols. Then we have an explicit supervised problem, and we can measure how well the classifier solves it. What happens when we show it a scan with a small lesion or a different organ? The training labels gave it a reason to learn about the protocol difference. Its response to those other changes is a separate empirical question.</p>
+<p>There is a similar choice when we define <em>near</em> and <em>far</em> OOD. A noisy prostate scan can be close to a clean scan in a representation that preserves anatomy. A scan with a small lesion can be close in whole-image pixel distance. A local representation could give the opposite ordering. <a href="https://arxiv.org/abs/2406.09867">Rethinking the Evaluation of Out-of-Distribution Detection</a> studies changes of different degrees along semantic and appearance axes. <a href="https://arxiv.org/abs/2308.11480">Expecting the Unexpected</a> compares detectors across several families of shifts.</p>
+</div>
+</div>
+</div>
+<hr>
+<div class="callout callout-style-default callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon no-icon"></i>
 </div>
@@ -224,17 +258,16 @@ P[s(X)&gt;t] = 0.01, \qquad Q[s(X)&gt;t] = \text{detection power against } Q.
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div id="callout-4" class="callout-4-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p><strong>One scan versus a batch.</strong> Simulate the overlapping Gaussian distributions above. Vary the shift in the mean and the batch size, and compare power at a fixed false-alarm rate for each batch size. A two-panel schematic could show the overlapping distributions for single scans beside the narrower distributions of the batch mean. Mark the same observed shift on both.</p>
-<p><strong>Where the change happens.</strong> Start with synthetic images with a consistent layout. Add diffuse noise, add a localized signal of varying size and contrast, or swap two intact tiles. Compare a global statistic, a score pooled over local patches, and a score that uses spatial context. Calibrate each detector on held-out reference images at the same image-level false-alarm rate. The tiles in the swap should be exactly the same tiles used by the location-blind comparator. A schematic could show the clean image and its three variants above the locations or statistics that each detector sees.</p>
-<p><strong>What transfers after supervision.</strong> Train a detector on some of the interventions and hold out an entire kind of change. Plot detection power as the intervention gets stronger, using a meaningful scale for each family, such as added noise variance or the area affected by a local edit. Separate curves by shift family so a shared severity number does not imply that the underlying changes are equivalent. An MRI extension could use the same design, with synthetic edits treated as controlled changes to the image rather than as examples of real lesions.</p>
+<p><strong>Single scans and batches.</strong> Plot the two Gaussian densities from Section 1 and mark the observed value <span class="math inline">\(x=0.2\)</span>. In a second panel, plot the distributions of <span class="math inline">\(\bar{x}\)</span> for <span class="math inline">\(n=100\)</span>. A simulation could show how many scans we need to detect a given mean shift at a fixed false-alarm rate.</p>
+<p><strong>Global and local changes.</strong> Make a small synthetic image with a consistent spatial layout. Show the original alongside a diffusely noisy version, a version with one edited region, and a tile swap. Compare a whole-image score, a score based on unordered tiles, and a score that uses tile locations. Calibrate all three on unmodified images at the same image-level false-alarm rate. For the local edit, vary its size and contrast separately. For the tile swap, use the exact same tile partition as the unordered detector.</p>
+<p><strong>Supervision on some shifts.</strong> Train a detector on one or two of the modifications and evaluate it on a held-out modification. Plot detection rates against a severity parameter within each intervention, such as added noise variance or edited area. This would show which changes the supervised detector picks up outside its training examples.</p>
 </div>
 </div>
 </div>
 
 
-</section>
 
 </main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
