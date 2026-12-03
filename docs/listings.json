@@ -4,7 +4,6 @@
     "items": [
       "/blog/models/vision_transformers.html",
       "/blog/optimization/optimization_basics.html",
-      "/blog/stats/distribution_shift.html",
       "/blog/stats/mutual_info.html"
     ]
   }
